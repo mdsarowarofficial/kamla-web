@@ -1,42 +1,65 @@
 "use client";
 
-import { Bike, Check, CreditCard, HeartPulse, Package, ShoppingBag, Utensils, Wheat, Wrench } from "lucide-react";
+import Link from "next/link";
+import { Check } from "lucide-react";
+import { ServiceIcon } from "@/components/ServiceIcon";
 import { services } from "@/config/services";
 import { courier, hero } from "@/content/copy";
 import { ui } from "@/content/copy";
 import { useLang, type L } from "@/lib/i18n";
 
-const name = (slug: string) => services.find((s) => s.slug === slug)!.name;
+/** Short names for the hero orbit (the full names are too long to sit under an icon). */
+const short: Record<string, L> = {
+  ride: { en: "Ride", bn: "রাইড" },
+  food: { en: "Food", bn: "খাবার" },
+  courier: { en: "Courier", bn: "কুরিয়ার" },
+  shop: { en: "Shopping", bn: "শপিং" },
+  grocery: { en: "Grocery", bn: "বাজার" },
+  "home-service": { en: "Home", bn: "হোম সার্ভিস" },
+  worker: { en: "Workers", bn: "শ্রমিক" },
+  agriculture: { en: "Agriculture", bn: "কৃষি" },
+  livestock: { en: "Livestock", bn: "পশুপাখি" },
+  medicine: { en: "Medicine", bn: "ওষুধ" },
+  doctor: { en: "Doctor", bn: "ডাক্তার" },
+  hotel: { en: "Hotel", bn: "হোটেল" },
+  matrimonial: { en: "Matrimony", bn: "ম্যাট্রিমোনি" },
+  jobs: { en: "Jobs", bn: "চাকরি" },
+  future: { en: "More", bn: "আরও" },
+};
 
-const orbit: { icon: typeof Bike; label: L; x: number; y: number }[] = [
-  { icon: Package, label: { en: "Courier", bn: "কুরিয়ার" }, x: 50, y: 9 },
-  { icon: Bike, label: { en: "Transport", bn: "যাতায়াত" }, x: 80, y: 20 },
-  { icon: Utensils, label: { en: "Food", bn: "খাবার" }, x: 89, y: 50 },
-  { icon: ShoppingBag, label: { en: "Shopping", bn: "কেনাকাটা" }, x: 80, y: 80 },
-  { icon: HeartPulse, label: { en: "Healthcare", bn: "স্বাস্থ্য" }, x: 50, y: 91 },
-  { icon: Wrench, label: name("home-service"), x: 20, y: 80 },
-  { icon: Wheat, label: { en: "Agriculture", bn: "কৃষি" }, x: 11, y: 50 },
-  { icon: CreditCard, label: hero.payments, x: 20, y: 20 },
+// Two rings that turn in opposite directions: 7 services inside, 8 outside.
+const rings: { slugs: string[]; r: number; offset: number; cls: string }[] = [
+  { slugs: ["ride", "food", "courier", "shop", "grocery", "home-service", "worker"], r: 25, offset: 0, cls: "eco__orbit--in" },
+  { slugs: ["agriculture", "livestock", "medicine", "doctor", "hotel", "matrimonial", "jobs", "future"], r: 40, offset: 22.5, cls: "eco__orbit--out" },
 ];
 
-/** Hero illustration: services around the KAMLA core. */
+/** Hero illustration: every KAMLA service orbiting the core. Pauses on hover so a service can be clicked. */
 export function Ecosystem() {
   const { p } = useLang();
   return (
-    <div className="eco" role="img" aria-label={p(hero.visual)}>
+    <div className="eco" role="group" aria-label={p(hero.visual)}>
       <svg viewBox="0 0 100 100" aria-hidden="true">
-        <circle cx="50" cy="50" r="40" className="eco__ring" />
-        <circle cx="50" cy="50" r="24" className="eco__ring" />
-        {orbit.map((o) => <line key={o.label.en} x1="50" y1="50" x2={o.x} y2={o.y} className="eco__line" />)}
+        <circle cx="50" cy="50" r="25" className="eco__ring eco__ring--dash" />
+        <circle cx="50" cy="50" r="40" className="eco__ring eco__ring--dash eco__ring--rev" />
       </svg>
       <div className="eco__core" aria-hidden="true">
         {/* eslint-disable-next-line @next/next/no-img-element */}
         <img src="/Kamla.jpg" alt="" />
       </div>
-      {orbit.map((o, i) => (
-        <div key={o.label.en} className="eco__node" style={{ left: `${o.x}%`, top: `${o.y}%`, ["--i" as string]: i }} aria-hidden="true">
-          <span><o.icon size={20} strokeWidth={1.8} /></span>
-          <small>{p(o.label)}</small>
+      {rings.map((ring) => (
+        <div key={ring.cls} className={`eco__orbit ${ring.cls}`}>
+          {ring.slugs.map((slug, i) => {
+            const svc = services.find((x) => x.slug === slug)!;
+            const a = ((ring.offset + (360 / ring.slugs.length) * i) * Math.PI) / 180;
+            return (
+              <div key={slug} className="eco__node" style={{ left: `${50 + ring.r * Math.sin(a)}%`, top: `${50 - ring.r * Math.cos(a)}%` }}>
+                <Link href={`/services/${slug}`} className="eco__chip" style={{ ["--i" as string]: i }} aria-label={p(svc.name)}>
+                  <span><ServiceIcon name={svc.icon} size={20} /></span>
+                  <small>{p(short[slug])}</small>
+                </Link>
+              </div>
+            );
+          })}
         </div>
       ))}
     </div>
